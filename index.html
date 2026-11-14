@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pramuka MI Attaqwa 11</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style-web.css">
+</head>
+<body data-page="home">
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="assets/logo-attaqwa.png" alt="Logo MI Attaqwa 11">
+      <span>ATTAQWA 11 SCOUT</span>
+    </a>
+    <a class="btn btn-small" href="admin/login.html">Admin</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Leaderboard Pramuka</p>
+      <h1>PRAMUKA<br>MI ATTAQWA 11</h1>
+      <p class="hero-sub">Peringkat regu, skor, dan riwayat pertemuan. Diperbarui setiap Sabtu.</p>
+      <a class="btn" href="#kelas">Lihat Leaderboard</a>
+    </section>
+
+    <section id="kelas" class="section">
+      <h2 class="section-title">Pilih Kelas</h2>
+      <div class="kelas-grid" id="kelas-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">Pramuka MI Attaqwa 11</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="db.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

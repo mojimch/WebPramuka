@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard Admin · Attaqwa 11 Scout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style-web.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body data-page="admin-dashboard">
+  <header class="admin-bar">
+    <strong>ADMIN</strong>
+    <span><span id="who" class="muted"></span>
+      <button class="btn btn-small btn-line" id="logout">Keluar</button></span>
+  </header>
+
+  <main class="container wide">
+    <section class="card">
+      <h2>Bulan aktif: <span id="month"></span></h2>
+      <div class="row">
+        <input type="date" id="new-date">
+        <button class="btn" id="add-meeting">+ Tambah Pertemuan</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Pertemuan</h2>
+      <div id="meetings"><p class="muted">Memuat…</p></div>
+    </section>
+
+    <section class="card" style="margin-top:24px">
+      <h2>Audit log</h2>
+      <ul id="audit" class="log"><li class="muted">Memuat…</li></ul>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../config.js"></script>
+  <script src="../data.js"></script>
+  <script src="../db.js"></script>
+  <script src="../script.js"></script>
+  <script src="admin.js"></script>
+  <script>
+    (async () => {
+      const me = await requireAdmin();
+      if (!me) return;
+      document.getElementById("who").textContent = me.name;
+      document.getElementById("logout").onclick = logout;
+      document.getElementById("month").textContent = monthLabel();
+      document.getElementById("add-meeting").onclick = addMeeting;
+      await Promise.all([loadMeetings(), loadAudit()]);
+    })();
+
+    async function loadMeetings() {
+      const box = document.getElementById("meetings");
+      const { data: ms, error } = await sb.from("meetings")
+        .select("id,meeting_date,status").order("meeting_date", { ascending: false }).limit(20);
+      if (error) { box.innerHTML = `<p class="error">${esc(friendlyError(error))}</p>`; return; }
+      if (!ms.length) { box.innerHTML = `<p class="muted">Belum ada pertemuan. Tambah dulu di atas.</p>`; return; }
+
+      const counts = {};
+      const { data: sc } = await sb.from("team_meeting_scores").select("meeting_id")
+        .in("meeting_id", ms.map(m => m.id));
+      (sc || []).forEach(r => { counts[r.meeting_id] = (counts[r.meeting_id] || 0) + 1; });
+
+      box.innerHTML = ms.map(m => `
+        <a class="card meeting-row" href="score.html?m=${m.id}">
+          <div><strong>${formatDate(m.meeting_date)}</strong>
+            <small>${counts[m.id] || 0} / ${TEAMS.length} regu terisi</small></div>
+          <span class="badge ${m.status}">${m.status}</span>
+        </a>`).join("");
+    }
+
+    async function addMeeting() {
+      const v = document.getElementById("new-date").value;
+      if (!v) return toast("Pilih tanggal dulu", true);
+      if (new Date(v + "T00:00:00").getDay() !== 6 &&
+          !confirm("Tanggal ini bukan hari Sabtu. Tetap lanjut?")) return;
+      const { data, error } = await sb.rpc("add_meeting", { p_date: v });
+      if (error) return toast(friendlyError(error), true);
+      location.href = "score.html?m=" + data;
+    }
+
+    const VERB = { INSERT: "menambah", UPDATE: "mengubah", DELETE: "menghapus", UNLOCK: "membuka kunci" };
+    const OBJ = { team_meeting_scores: "skor", task_scores: "nilai tugas", tasks: "tugas", meetings: "pertemuan", meeting: "pertemuan" };
+
+    function describe(l) {
+      const [verb, obj] = l.action.split(" ");
+      const tgt = TEAMS.find(t => t.id === l.target)?.name ||
+        (l.target && l.target.length < 30 ? l.target : "");
+      const why = l.details && l.details.reason ? ` (alasan: ${l.details.reason})` : "";
+      return `${l.admin_name} ${VERB[verb] || verb} ${OBJ[obj] || obj} ${tgt}${why}`;
+    }
+
+    async function loadAudit() {
+      const el = document.getElementById("audit");
+      const { data, error } = await sb.from("audit_logs")
+        .select("admin_name,action,target,details,created_at")
+        .order("created_at", { ascending: false }).limit(40);
+      if (error) { el.innerHTML = `<li class="error">${esc(friendlyError(error))}</li>`; return; }
+      if (!data.length) { el.innerHTML = `<li class="muted">Belum ada aktivitas.</li>`; return; }
+      el.innerHTML = data.map(l => `<li>${esc(describe(l))}<small>${new Date(l.created_at)
+        .toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("");
+    }
+  </script>
+</body>
+</html>

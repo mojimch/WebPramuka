@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Input Nilai · Attaqwa 11 Scout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style-web.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body data-page="admin-score">
+  <header class="admin-bar">
+    <a class="back" href="dashboard.html">← Dashboard</a>
+    <strong id="title">…</strong>
+    <span id="status-badge" class="badge"></span>
+  </header>
+
+  <main class="container wide">
+    <section class="card" id="meta"></section>
+
+    <section class="card">
+      <h2>Tugas pertemuan</h2>
+      <ul id="tasks-list" class="tasklist"></ul>
+      <div class="row" id="task-add">
+        <input id="task-name" type="text" placeholder="Nama tugas, mis. Simpul tali" maxlength="80">
+        <button class="btn" data-act="addTask">Tambah</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Pilih regu</h2>
+      <div id="tabs" class="tabs"></div>
+      <div id="teams" class="picks"></div>
+    </section>
+
+    <section class="card" id="form-box"></section>
+  </main>
+
+  <dialog id="dlg"></dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../config.js"></script>
+  <script src="../data.js"></script>
+  <script src="../db.js"></script>
+  <script src="../script.js"></script>
+  <script src="admin.js"></script>
+  <script>
+    const mid = new URLSearchParams(location.search).get("m");
+    let me, meeting, tasks = [], scores = {}, tscores = {}, locks = {};
+    let kelasAktif = 4, cur = null, form = null, ro = false, hb = null, dirty = false;
+
+    const RES = [["none", "—", 0], ["effort", "Effort", 10], ["standard", "Standard", 20], ["perfect", "Perfect", 40]];
+    const YEL = [["none", "Tidak", 0], ["tampil", "Tampil", 15], ["3", "Utama 3", 30], ["2", "Utama 2", 40], ["1", "Utama 1", 50]];
+    const RES_PTS = { none: 0, effort: 10, standard: 20, perfect: 40 };
+    const YEL_PTS = { none: 0, tampil: 15, "3": 30, "2": 40, "1": 50 };
+
+    // ===== HITUNG (rumus sama persis dengan view di database) =====
+    function calc(f) {
+      const att = f.late === 0 ? 100 : (f.late * 2 < f.members ? 75 : 50);
+      const attr = -5 * f.attr;
+      let tk = 0, sp = 0;
+      tasks.forEach(t => {
+        const x = f.tasks[t.id]; if (!x) return;
+        tk += RES_PTS[x.result];
+        if (x.result === "perfect" || x.result === "standard") sp += x.speed === 1 ? 20 : x.speed === 2 ? 10 : 0;
+      });
+      const yel = YEL_PTS[f.yel], cp = f.coupons * 5;
+      return { att, attr, tk, sp, yel, cp, total: att + attr + tk + sp + yel + cp };
+    }
+    function clamp() {
+      form.members = Math.max(1, form.members);
+      form.late = Math.min(Math.max(0, form.late), form.members);
+      form.attr = Math.min(Math.max(0, form.attr), form.members);
+      form.coupons = Math.min(Math.max(0, form.coupons), 200);
+    }
+    function ensureTaskState() {
+      tasks.forEach(t => { if (!form.tasks[t.id]) form.tasks[t.id] = { result: "none", speed: null }; });
+    }
+    function buildForm(teamId) {
+      const team = TEAMS.find(t => t.id === teamId);
+      const sc = scores[teamId], ts = tscores[teamId] || {};
+      const f = {
+        members: sc ? sc.members_total : team.members.length + 2, // anggota + Pinru + Wapinru
+        late: sc ? sc.late_count : 0,
+        attr: sc ? sc.attr_missing_count : 0,
+        yel: sc ? sc.yel_yel : "none",
+        coupons: sc ? sc.coupon_count : 0,
+        tasks: {}
+      };
+      tasks.forEach(t => {
+        const x = ts[t.id];
+        f.tasks[t.id] = { result: x ? x.result : "none", speed: x ? x.speed_rank : null };
+      });
+      return f;
+    }
+
+    // ===== LOAD DATA =====
+    async function fetchScores() {
+      const s = await sb.from("team_meeting_scores").select("*").eq("meeting_id", mid);
+      scores = {};
+      (s.data || []).forEach(r => { scores[r.team_id] = r; });
+      tscores = {};
+      if (tasks.length) {
+        const ts = await sb.from("task_scores").select("task_id,team_id,result,speed_rank")
+          .in("task_id", tasks.map(t => t.id));
+        (ts.data || []).forEach(r => { (tscores[r.team_id] = tscores[r.team_id] || {})[r.task_id] = r; });
+      }
+    }
+    async function refreshLocks(redraw = true) {
+      const { data } = await sb.from("editing_locks").select("team_id,locked_by,locked_by_name")
+        .eq("meeting_id", mid).gt("expires_at", new Date().toISOString());
+      locks = {};
+      (data || []).forEach(l => { locks[l.team_id] = l; });
+      if (redraw) renderTeams();
+    }
+
+    // ===== RENDER =====
+    function renderMeta() {
+      const n = Object.keys(scores).length;
+      document.getElementById("title").textContent = formatDate(meeting.meeting_date);
+      const b = document.getElementById("status-badge");
+      b.className = "badge " + meeting.status;
+      b.textContent = meeting.status;
+      const hint = {
+        draft: "Draft: belum tampil di website publik.",
+        confirmed: "Confirmed: sudah tampil di publik, masih bisa dikoreksi sebelum Lock.",
+        locked: "Locked: skor dikunci. Koreksi lewat Buka kunci."
+      }[meeting.status];
+      const act = meeting.status === "draft" ? `<button class="btn" data-act="review">Review &amp; Confirm</button>`
+        : meeting.status === "confirmed" ? `<button class="btn" data-act="review">Review &amp; Lock</button>`
+        : `<button class="btn btn-line" data-act="unlock">Buka kunci (koreksi)</button>`;
+      document.getElementById("meta").innerHTML =
+        `<div class="row meta"><div><strong class="big">${n} / ${TEAMS.length}</strong><small>regu sudah diisi</small></div>${act}</div>
+         <p class="breakdown" style="margin-top:10px">${hint}</p>`;
+    }
+
+    function renderTasks() {
+      const draft = meeting.status === "draft";
+      document.getElementById("tasks-list").innerHTML = tasks.length
+        ? tasks.map(t => `<li><span>${esc(t.name)}</span>${draft ? `<button type="button" class="x" data-act="delTask" data-id="${t.id}" aria-label="Hapus tugas">×</button>` : ""}</li>`).join("")
+        : `<li class="muted">Belum ada tugas. Tambah kalau pertemuan ini ada tugas.</li>`;
+      document.getElementById("task-add").hidden = meeting.status === "locked";
+    }
+
+    function renderTeams() {
+      document.getElementById("tabs").innerHTML = KELAS_LIST.map(k =>
+        `<button type="button" class="${k === kelasAktif ? "on" : ""}" data-act="kelas" data-k="${k}">Kelas ${k}</button>`).join("");
+      document.getElementById("teams").innerHTML = TEAMS.filter(t => t.kelas === kelasAktif).map(t => {
+        const l = locks[t.id], other = l && l.locked_by !== me.id;
+        const st = other ? `dipakai ${esc(l.locked_by_name)}` : scores[t.id] ? "✓ terisi" : "belum";
+        return `<button type="button" class="pick ${cur === t.id ? "on" : ""} ${other ? "busy" : ""}" data-act="team" data-id="${t.id}">
+          <strong>${esc(t.name)}</strong><small>${st}</small></button>`;
+      }).join("");
+    }
+
+    function stepper(field, label, val, hint, big) {
+      return `<div class="field"><div class="flabel">${label}${hint ? `<small>${hint}</small>` : ""}</div>
+        <div class="stepper">
+          <button type="button" data-act="step" data-field="${field}" data-d="-1">−</button>
+          <output>${val}</output>
+          <button type="button" data-act="step" data-field="${field}" data-d="1">+</button>
+          ${big ? `<button type="button" data-act="step" data-field="${field}" data-d="5">+5</button>` : ""}
+        </div></div>`;
+    }
+
+    function renderForm() {
+      const box = document.getElementById("form-box");
+      if (!cur) {
+        box.className = "card";
+        box.innerHTML = `<p class="muted">Pilih regu di atas untuk mulai mengisi.</p>`;
+        return;
+      }
+      ensureTaskState();
+      const team = TEAMS.find(t => t.id === cur), c = calc(form);
+
+      const taskHtml = tasks.length ? tasks.map(t => {
+        const x = form.tasks[t.id];
+        const can = x.result === "perfect" || x.result === "standard";
+        return `<div class="task">
+          <strong>${esc(t.name)}</strong>
+          <div class="seg">${RES.map(([v, l, p]) =>
+            `<button type="button" class="${x.result === v ? "on" : ""}" data-act="res" data-task="${t.id}" data-v="${v}">${l}${p ? " +" + p : ""}</button>`).join("")}</div>
+          <div class="seg ${can ? "" : "off"}"><span>Speed</span>
+            <button type="button" class="${x.speed === 1 ? "on" : ""}" data-act="spd" data-task="${t.id}" data-v="1" ${can ? "" : "disabled"}>Tercepat +20</button>
+            <button type="button" class="${x.speed === 2 ? "on" : ""}" data-act="spd" data-task="${t.id}" data-v="2" ${can ? "" : "disabled"}>Kedua +10</button>
+          </div></div>`;
+      }).join("") : `<p class="muted">Belum ada tugas di pertemuan ini.</p>`;
+
+      box.className = "card" + (ro ? " ro" : "");
+      box.innerHTML = `
+        <h2>${esc(team.name)} <small class="muted">Kelas ${team.kelas}${ro ? " · hanya lihat" : ""}</small></h2>
+
+        <div class="group"><h3>Kehadiran</h3>
+          ${stepper("members", "Jumlah anggota (termasuk Pinru &amp; Wapinru)", form.members)}
+          ${stepper("late", "Telat / tidak hadir", form.late, `Kehadiran: <b>${c.att}</b> poin`)}
+        </div>
+
+        <div class="group"><h3>Atribut</h3>
+          ${stepper("attr", "Anak atribut tidak lengkap", form.attr, `Kacu, baret/pici, sabuk, tongkat · <b>${signed(c.attr)}</b> poin`)}
+        </div>
+
+        <div class="group"><h3>Tugas</h3>${taskHtml}</div>
+
+        <div class="group"><h3>Yel-yel</h3>
+          <div class="seg">${YEL.map(([v, l, p]) =>
+            `<button type="button" class="${form.yel === v ? "on" : ""}" data-act="yel" data-v="${v}">${l}${p ? " +" + p : ""}</button>`).join("")}</div>
+        </div>
+
+        <div class="group"><h3>Kupon</h3>
+          ${stepper("coupons", "Jumlah kupon", form.coupons, `×5 = <b>${signed(c.cp)}</b> poin`, true)}
+        </div>
+
+        <p class="breakdown">Kehadiran ${signed(c.att)} · Atribut ${signed(c.attr)} · Tugas ${signed(c.tk)} · Speed ${signed(c.sp)} · Yel-yel ${signed(c.yel)} · Kupon ${signed(c.cp)}</p>
+
+        <div class="total-bar">
+          <div><small>Total</small><strong>${c.total}</strong></div>
+          <button type="button" class="btn btn-line" data-act="close">${ro ? "Tutup" : "Tutup"}</button>
+          ${ro ? "" : `<button type="button" class="btn" data-act="save">Simpan</button>`}
+        </div>`;
+    }
+
+    // ===== LOCK & BUKA REGU =====
+    async function closeTeam() {
+      clearInterval(hb); hb = null;
+      const prev = cur, wasRo = ro;
+      cur = null; form = null; dirty = false;
+      if (prev && !wasRo) await sb.rpc("release_lock", { p_meeting: mid, p_team: prev });
+      renderTeams(); renderForm();
+    }
+    async function leaveTeam() {
+      if (dirty && !confirm("Ada perubahan yang belum disimpan. Tutup tanpa simpan?")) return false;
+      await closeTeam();
+      return true;
+    }
+    async function heartbeat() {
+      if (!cur) return;
+      const { data, error } = await sb.rpc("acquire_lock", { p_meeting: mid, p_team: cur });
+      if (error) { toast("Koneksi bermasalah, coba simpan sekarang", true); return; }
+      if (!data.ok) {
+        toast("Kunci edit hilang. Buka lagi regunya.", true);
+        await closeTeam(); await refreshLocks();
+      }
+    }
+    async function openTeam(id) {
+      if (cur === id) return;
+      if (cur && !(await leaveTeam())) return;
+      const team = TEAMS.find(t => t.id === id);
+      ro = meeting.status === "locked";
+      if (!ro) {
+        const { data, error } = await sb.rpc("acquire_lock", { p_meeting: mid, p_team: id });
+        if (error) return toast(friendlyError(error), true);
+        if (!data.ok) {
+          toast(`${data.held_by} sedang mengedit ${team.name}. Coba lagi nanti.`, true);
+          return refreshLocks();
+        }
+        hb = setInterval(heartbeat, 30000);
+      }
+      cur = id; dirty = false;
+      form = buildForm(id);
+      renderTeams(); renderForm();
+      document.getElementById("form-box").scrollIntoView({ block: "start" });
+    }
+
+    // ===== SIMPAN =====
+    async function save() {
+      if (!cur || ro) return;
+      const f = form;
+      if (f.late > f.members || f.attr > f.members) return toast("Jumlah telat/atribut melebihi jumlah anggota", true);
+
+      const r1 = await sb.from("team_meeting_scores").upsert({
+        meeting_id: mid, team_id: cur, members_total: f.members, late_count: f.late,
+        attr_missing_count: f.attr, yel_yel: f.yel, coupon_count: f.coupons
+      }, { onConflict: "meeting_id,team_id" });
+      if (r1.error) return toast(friendlyError(r1.error), true);
+
+      if (tasks.length) {
+        const rows = tasks.map(t => {
+          const x = f.tasks[t.id];
+          const valid = x.result === "perfect" || x.result === "standard";
+          return { task_id: t.id, team_id: cur, result: x.result, speed_rank: valid ? x.speed : null };
+        });
+        const r2 = await sb.from("task_scores").upsert(rows, { onConflict: "task_id,team_id" });
+        if (r2.error) return toast(friendlyError(r2.error) + " (nilai tugas belum tersimpan)", true);
+      }
+      dirty = false;
+      toast("Tersimpan ✓");
+      await fetchScores();
+      renderMeta(); renderTeams();
+    }
+
+    // ===== TUGAS =====
+    async function addTask() {
+      if (meeting.status === "locked") return;
+      const inp = document.getElementById("task-name"), name = inp.value.trim();
+      if (!name) return;
+      const { data, error } = await sb.from("tasks")
+        .insert({ meeting_id: mid, name, sort_order: tasks.length }).select().single();
+      if (error) return toast(friendlyError(error), true);
+      tasks.push(data); inp.value = "";
+      renderTasks(); if (cur) renderForm();
+    }
+    async function delTask(d) {
+      if (!confirm("Hapus tugas ini beserta semua nilainya?")) return;
+      const { data, error } = await sb.from("tasks").delete().eq("id", d.id).select();
+      if (error || !data || !data.length) return toast(error ? friendlyError(error) : "Gagal menghapus", true);
+      tasks = tasks.filter(t => t.id !== d.id);
+      await fetchScores();
+      renderTasks(); renderMeta(); renderTeams(); if (cur) renderForm();
+    }
+
+    // ===== REVIEW, CONFIRM, LOCK, BUKA KUNCI =====
+    async function review() {
+      const { data, error } = await sb.from("team_meeting_totals").select("team_id,total_pts").eq("meeting_id", mid);
+      if (error) return toast(friendlyError(error), true);
+      const by = {};
+      data.forEach(r => { by[r.team_id] = r.total_pts; });
+      const missing = TEAMS.filter(t => !(t.id in by)).length;
+      const next = meeting.status === "draft" ? "confirmed" : "locked";
+
+      const rows = KELAS_LIST.map(k => `<h3>Kelas ${k}</h3>` + TEAMS.filter(t => t.kelas === k).map(t =>
+        `<div class="rv"><span>${esc(t.name)}</span>${t.id in by ? `<strong>${by[t.id]}</strong>` : `<em class="bad">belum diisi</em>`}</div>`).join("")).join("");
+
+      const dlg = document.getElementById("dlg");
+      dlg.innerHTML = `
+        <h2>Review sebelum ${next === "confirmed" ? "Confirm" : "Lock"}</h2>
+        ${rows}
+        <p class="warn">${missing ? `${missing} regu belum diisi, belum bisa lanjut.` :
+          next === "confirmed" ? "Setelah Confirm, skor langsung tampil di website publik."
+          : "Setelah Lock, skor tidak bisa diedit biasa. Koreksi harus lewat Buka kunci dengan alasan."}</p>
+        <div class="row">
+          <button type="button" class="btn btn-line" data-act="closeDlg">Batal</button>
+          <button type="button" class="btn" data-act="setStatus" data-to="${next}" ${missing ? "disabled" : ""}>${next === "confirmed" ? "Confirm" : "Lock sekarang"}</button>
+        </div>`;
+      dlg.showModal();
+    }
+    async function setStatus(d) {
+      const { data, error } = await sb.from("meetings").update({ status: d.to }).eq("id", mid).select();
+      if (error) return toast(friendlyError(error), true);
+      if (!data || !data.length) return toast("Gagal mengubah status", true);
+      document.getElementById("dlg").close();
+      meeting.status = d.to;
+      if (d.to === "locked") await closeTeam();
+      toast(d.to === "confirmed" ? "Confirmed. Skor sudah tampil di publik." : "Locked ✓");
+      renderMeta(); renderTasks(); renderTeams(); renderForm();
+    }
+    async function unlock() {
+      const reason = prompt("Alasan membuka kunci (wajib, min. 5 karakter):");
+      if (!reason) return;
+      const { error } = await sb.rpc("unlock_meeting", { p_meeting: mid, p_reason: reason });
+      if (error) return toast(friendlyError(error), true);
+      meeting.status = "confirmed";
+      toast("Kunci dibuka. Status kembali Confirmed.");
+      renderMeta(); renderTasks(); renderTeams(); renderForm();
+    }
+
+    // ===== KLIK (satu pintu untuk semua tombol) =====
+    const handlers = {
+      kelas: d => { kelasAktif = Number(d.k); renderTeams(); },
+      team: d => openTeam(d.id),
+      step: d => { if (ro) return; form[d.field] += Number(d.d); clamp(); dirty = true; renderForm(); },
+      yel: d => { if (ro) return; form.yel = d.v; dirty = true; renderForm(); },
+      res: d => {
+        if (ro) return;
+        const x = form.tasks[d.task]; x.result = d.v;
+        if (d.v !== "perfect" && d.v !== "standard") x.speed = null;
+        dirty = true; renderForm();
+      },
+      spd: d => {
+        if (ro) return;
+        const x = form.tasks[d.task], v = Number(d.v);
+        x.speed = x.speed === v ? null : v;
+        dirty = true; renderForm();
+      },
+      save, addTask, delTask, review, setStatus, unlock,
+      close: () => leaveTeam(),
+      closeDlg: () => document.getElementById("dlg").close()
+    };
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-act]");
+      if (b && handlers[b.dataset.act]) handlers[b.dataset.act](b.dataset);
+    });
+    document.getElementById("task-name").addEventListener("keydown", e => { if (e.key === "Enter") addTask(); });
+    window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+    // ===== MULAI =====
+    (async () => {
+      me = await requireAdmin();
+      if (!me) return;
+      if (!mid) { location.replace("dashboard.html"); return; }
+      const m = await sb.from("meetings").select("id,meeting_date,status").eq("id", mid).maybeSingle();
+      if (m.error || !m.data) {
+        toast("Pertemuan tidak ditemukan", true);
+        setTimeout(() => location.replace("dashboard.html"), 1200);
+        return;
+      }
+      meeting = m.data;
+      const t = await sb.from("tasks").select("id,name,sort_order").eq("meeting_id", mid).order("sort_order");
+      tasks = t.data || [];
+      await fetchScores();
+      await refreshLocks(false);
+      renderMeta(); renderTasks(); renderTeams(); renderForm();
+      setInterval(refreshLocks, 15000);
+    })();
+  </script>
+</body>
+</html>

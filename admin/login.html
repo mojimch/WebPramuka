@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Login Admin · Attaqwa 11 Scout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style-web.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body data-page="admin-login">
+  <main class="container login">
+    <img src="../assets/logo-attaqwa.png" alt="Logo MI Attaqwa 11">
+    <h1>Admin</h1>
+    <form id="login-form" class="card">
+      <label>Email
+        <input type="email" id="email" required autocomplete="username">
+      </label>
+      <label>Password
+        <input type="password" id="password" required autocomplete="current-password">
+      </label>
+      <p id="msg" class="error"></p>
+      <button class="btn" type="submit">Masuk</button>
+    </form>
+    <a class="back" href="../index.html">← Kembali ke website</a>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../config.js"></script>
+  <script src="../db.js"></script>
+  <script>
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) { location.replace("dashboard.html"); return; }
+      if (new URLSearchParams(location.search).get("err") === "notadmin")
+        document.getElementById("msg").textContent = "Akun ini bukan admin.";
+    })();
+
+    document.getElementById("login-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button");
+      const msg = document.getElementById("msg");
+      btn.disabled = true; msg.textContent = "";
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+      });
+      if (error) { msg.textContent = "Email atau password salah."; btn.disabled = false; return; }
+      location.href = "dashboard.html";
+    });
+  </script>
+</body>
+</html>

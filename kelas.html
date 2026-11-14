@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboard · Pramuka MI Attaqwa 11</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style-web.css">
+</head>
+<body data-page="kelas">
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="assets/logo-attaqwa.png" alt="Logo MI Attaqwa 11">
+      <span>ATTAQWA 11 SCOUT</span>
+    </a>
+    <a class="btn btn-small" href="admin/login.html">Admin</a>
+  </header>
+
+  <main class="container">
+    <a class="back" href="index.html">← Semua kelas</a>
+    <div class="page-head">
+      <h1 id="kelas-title">Kelas</h1>
+      <p id="kelas-month" class="muted"></p>
+    </div>
+    <div id="leaderboard" class="leaderboard"></div>
+      <section id="weekly" class="weekly"></section>
+  </main>
+
+  <footer class="footer">Pramuka MI Attaqwa 11</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="db.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
