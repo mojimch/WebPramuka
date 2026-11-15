@@ -36,3 +36,12 @@ const TEAMS = [
   { id: "teratai", name: "Bunga Teratai", kelas: 6, gender: "putri", pinru: "Pita", wapinru: "Aufa",
     members: ["Zakiyah", "Salsa", "Ais", "Annisa", "Putri", "Nadira"] }
 ];
+
+const FOTO = [
+  { src: "assets/1.jpg", alt: "Kegiatan malam dengan obor dan api unggun", pos: "50% 55%" },
+  { src: "assets/2.jpg", alt: "Regu berbaris di halaman masjid", pos: "55% 50%" },
+  { src: "assets/3.jpg", alt: "Permainan kelompok dengan terpal", pos: "50% 55%" },
+  { src: "assets/4.jpg", alt: "Peserta beristirahat di taman", pos: "45% 50%" },
+  { src: "assets/5.jpg", alt: "Pasukan putri baris-berbaris dengan tongkat", pos: "50% 40%" },
+  { src: "assets/6.jpg", alt: "Pasukan putra baris-berbaris dengan tongkat", pos: "50% 45%" }
+];

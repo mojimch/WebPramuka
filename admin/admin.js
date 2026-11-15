@@ -31,7 +31,7 @@ function toast(msg, bad) {
 // Ubah pesan error database jadi bahasa manusia
 function friendlyError(e) {
   const m = (e && e.message) || String(e);
-  if (m.includes("task_speed_unique") || m.includes("sudah dipakai"))
+  if (m.includes("task_speed_unique"))
     return "Juara speed itu sudah dipakai regu lain di tugas ini.";
   if (m.includes("row-level security"))
     return "Ditolak: kunci edit regu hilang atau pertemuan sudah locked. Buka ulang regunya.";

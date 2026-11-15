@@ -22,10 +22,18 @@
 
   <main>
     <section class="hero">
-      <p class="eyebrow">Leaderboard Pramuka</p>
-      <h1>PRAMUKA<br>MI ATTAQWA 11</h1>
-      <p class="hero-sub">Peringkat regu, skor, dan riwayat pertemuan. Diperbarui setiap Sabtu.</p>
-      <a class="btn" href="#kelas">Lihat Leaderboard</a>
+      <div class="hero-text">
+        <p class="eyebrow">Leaderboard Pramuka</p>
+        <h1>PRAMUKA<br>MI ATTAQWA 11</h1>
+        <p class="hero-sub">Peringkat regu, skor, dan riwayat pertemuan. Diperbarui setiap Sabtu.</p>
+        <a class="btn" href="#kelas">Lihat Leaderboard</a>
+        <ul class="hero-facts">
+          <li><strong>12</strong><span>Regu</span></li>
+          <li><strong>3</strong><span>Kelas</span></li>
+          <li><strong>Sabtu</strong><span>Tiap pekan</span></li>
+        </ul>
+      </div>
+      <div class="collage" id="collage" hidden></div>
     </section>
 
     <section id="kelas" class="section">
@@ -42,5 +50,6 @@
   <script src="data.js"></script>
   <script src="db.js"></script>
   <script src="script.js"></script>
+  <script src="collage.js"></script>
 </body>
 </html>

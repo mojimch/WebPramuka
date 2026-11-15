@@ -83,7 +83,7 @@
       const team = TEAMS.find(t => t.id === teamId);
       const sc = scores[teamId], ts = tscores[teamId] || {};
       const f = {
-        members: sc ? sc.members_total : team.members.length + 2, // anggota + Pinru + Wapinru
+        members: team.members.length + 2, // anggota + Pinru + Wapinru (tetap)
         late: sc ? sc.late_count : 0,
         attr: sc ? sc.attr_missing_count : 0,
         yel: sc ? sc.yel_yel : "none",
@@ -166,6 +166,20 @@
         </div></div>`;
     }
 
+        // regu lain di kelas yang sama (peringkat yel-yel dan speed dihitung per kelas)
+    function otherTeamsInClass() {
+      const kls = TEAMS.find(t => t.id === cur).kelas;
+      return TEAMS.filter(t => t.kelas === kls && t.id !== cur);
+    }
+    function takenYel(v) {
+      const o = otherTeamsInClass().find(t => scores[t.id] && scores[t.id].yel_yel === v);
+      return o ? o.name : null;
+    }
+    function takenSpeed(taskId, v) {
+      const o = otherTeamsInClass().find(t => tscores[t.id] && tscores[t.id][taskId] && tscores[t.id][taskId].speed_rank === v);
+      return o ? o.name : null;
+    }
+
     function renderForm() {
       const box = document.getElementById("form-box");
       if (!cur) {
@@ -179,22 +193,28 @@
       const taskHtml = tasks.length ? tasks.map(t => {
         const x = form.tasks[t.id];
         const can = x.result === "perfect" || x.result === "standard";
+        const b1 = takenSpeed(t.id, 1), b2 = takenSpeed(t.id, 2);
         return `<div class="task">
           <strong>${esc(t.name)}</strong>
           <div class="seg">${RES.map(([v, l, p]) =>
             `<button type="button" class="${x.result === v ? "on" : ""}" data-act="res" data-task="${t.id}" data-v="${v}">${l}${p ? " +" + p : ""}</button>`).join("")}</div>
           <div class="seg ${can ? "" : "off"}"><span>Speed</span>
-            <button type="button" class="${x.speed === 1 ? "on" : ""}" data-act="spd" data-task="${t.id}" data-v="1" ${can ? "" : "disabled"}>Tercepat +20</button>
-            <button type="button" class="${x.speed === 2 ? "on" : ""}" data-act="spd" data-task="${t.id}" data-v="2" ${can ? "" : "disabled"}>Kedua +10</button>
+            <button type="button" class="${x.speed === 1 ? "on" : ""}" data-act="spd" data-task="${t.id}" data-v="1" ${can && !b1 ? "" : "disabled"}>Tercepat +20${b1 ? ` (${esc(b1)})` : ""}</button>
+            <button type="button" class="${x.speed === 2 ? "on" : ""}" data-act="spd" data-task="${t.id}" data-v="2" ${can && !b2 ? "" : "disabled"}>Kedua +10${b2 ? ` (${esc(b2)})` : ""}</button>
           </div></div>`;
       }).join("") : `<p class="muted">Belum ada tugas di pertemuan ini.</p>`;
+
+      const yelHtml = YEL.map(([v, l, p]) => {
+        const by = (v === "1" || v === "2" || v === "3") ? takenYel(v) : null;
+        return `<button type="button" class="${form.yel === v ? "on" : ""}" data-act="yel" data-v="${v}" ${by ? "disabled" : ""}>${l}${p ? " +" + p : ""}${by ? ` (${esc(by)})` : ""}</button>`;
+      }).join("");
 
       box.className = "card" + (ro ? " ro" : "");
       box.innerHTML = `
         <h2>${esc(team.name)} <small class="muted">Kelas ${team.kelas}${ro ? " · hanya lihat" : ""}</small></h2>
 
         <div class="group"><h3>Kehadiran</h3>
-          ${stepper("members", "Jumlah anggota (termasuk Pinru &amp; Wapinru)", form.members)}
+          <div class="field"><div class="flabel">Jumlah anggota<small>Anggota + Pinru + Wapinru (tetap)</small></div><strong class="big">${form.members}</strong></div>
           ${stepper("late", "Telat / tidak hadir", form.late, `Kehadiran: <b>${c.att}</b> poin`)}
         </div>
 
@@ -205,8 +225,7 @@
         <div class="group"><h3>Tugas</h3>${taskHtml}</div>
 
         <div class="group"><h3>Yel-yel</h3>
-          <div class="seg">${YEL.map(([v, l, p]) =>
-            `<button type="button" class="${form.yel === v ? "on" : ""}" data-act="yel" data-v="${v}">${l}${p ? " +" + p : ""}</button>`).join("")}</div>
+          <div class="seg">${yelHtml}</div>
         </div>
 
         <div class="group"><h3>Kupon</h3>
@@ -217,7 +236,7 @@
 
         <div class="total-bar">
           <div><small>Total</small><strong>${c.total}</strong></div>
-          <button type="button" class="btn btn-line" data-act="close">${ro ? "Tutup" : "Tutup"}</button>
+          <button type="button" class="btn btn-line" data-act="close">Tutup</button>
           ${ro ? "" : `<button type="button" class="btn" data-act="save">Simpan</button>`}
         </div>`;
     }
