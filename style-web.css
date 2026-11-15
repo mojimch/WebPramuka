@@ -174,3 +174,82 @@ h1, h2 { font-family: var(--font-head); text-transform: uppercase; letter-spacin
 .improved { margin-top: 12px; padding: 14px; border: 1px dashed var(--coklat); border-radius: var(--radius); display: flex; justify-content: space-between; align-items: center; }
 .improved small { display: block; color: var(--emas); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
 .improved em { font-style: normal; font-family: var(--font-head); font-weight: 700; font-size: 1.3rem; color: var(--emas); }
+
+/* ===== OPENING ===== */
+html.intro-lock { overflow: hidden; }
+.intro { position: fixed; inset: 0; z-index: 100; background: #0F0C08; display: grid; place-items: center; transition: opacity .7s ease; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro-full  { --d-logo: 1s;   --d-t1: 1.9s; --d-t2: 2.15s; --d-em: 2.8s; }
+.intro-short { --d-logo: .05s; --d-t1: .2s;  --d-t2: .3s;   --d-em: .4s; }
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: introFade 1.2s ease .2s forwards; }
+.intro-light { position: absolute; inset: 0; opacity: 0; animation: introFade 2.4s ease .5s forwards;
+  background: radial-gradient(ellipse 60% 40% at 50% 45%, rgba(138, 106, 63, .26), transparent 70%); }
+.intro-center { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; padding: 0 24px; }
+.intro-logo { width: 92px; height: 92px; object-fit: contain; opacity: 0; transform: scale(.92); animation: introIn .9s ease var(--d-logo) forwards; }
+.intro-title { font-family: var(--font-head); font-weight: 800; text-transform: uppercase; line-height: 1.1; }
+.intro-title span { display: block; opacity: 0; transform: translateY(12px); animation: introIn .8s ease forwards; }
+.intro-title span:nth-child(1) { font-size: 1rem; letter-spacing: .4em; color: var(--emas); animation-delay: var(--d-t1); margin-bottom: 6px; }
+.intro-title span:nth-child(2) { font-size: clamp(1.8rem, 8vw, 2.8rem); letter-spacing: .12em; color: var(--krem); animation-delay: var(--d-t2); }
+.intro-emblem { width: 56px; height: 56px; fill: none; stroke: var(--emas); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.intro-emblem path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: introDraw 1.2s ease var(--d-em) forwards; }
+.intro-emblem path:nth-child(2) { animation-delay: calc(var(--d-em) + .25s); }
+.intro-emblem path:nth-child(3) { animation-delay: calc(var(--d-em) + .4s); }
+.intro-emblem path:nth-child(4) { animation-delay: calc(var(--d-em) + .55s); }
+.intro-short .intro-emblem { display: none; }
+.intro-skip { position: absolute; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 8px 16px; border-radius: 999px; font: inherit; font-size: .85rem; cursor: pointer; opacity: 0; animation: introFade .5s ease .8s forwards; }
+@keyframes introIn   { to { opacity: 1; transform: none; } }
+@keyframes introFade { to { opacity: 1; } }
+@keyframes introDraw { to { stroke-dashoffset: 0; } }
+
+/* ===== IDENTITAS REGU ===== */
+.mark { width: 38px; height: 38px; flex: none; overflow: visible; fill: none; stroke: var(--coklat); stroke-linecap: round; stroke-linejoin: round; }
+.mark.strokes { stroke-width: 2.4; }
+.mark.flower { stroke: var(--krem); stroke-width: 1.2; fill: rgba(234, 223, 200, .06); }
+.mark .stroke { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: markDraw var(--dur, .7s) var(--ease, ease) forwards;
+  animation-delay: calc(var(--delay, 0s) + .3s + var(--i) * var(--step, .1s)); }
+.mark .petal { transform: scale(0); transform-origin: 0 0; transform-box: view-box;
+  animation: markBloom var(--dur, .8s) cubic-bezier(.2, .8, .2, 1) forwards;
+  animation-delay: calc(var(--delay, 0s) + .3s + var(--i) * var(--step, .06s)); }
+@keyframes markDraw  { from { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes markBloom { to { transform: scale(1); } }
+
+/* perlakuan per peringkat: #1 emas + lebih besar + napas pelan, #2-#3 normal, #4 redup */
+[data-rank="1"] .mark { stroke: var(--emas); }
+[data-rank="1"] .mark.flower { fill: rgba(242, 182, 50, .1); }
+[data-rank="4"] .mark { opacity: .55; }
+.team-card[data-rank="1"] .mark { width: 48px; height: 48px; }
+.is-first .mark { animation: markBreathe 5s ease-in-out 3s infinite; }
+@keyframes markBreathe { 50% { transform: scale(1.06); } }
+.team-info { min-width: 0; }
+
+/* di halaman detail regu */
+.hero-mark { float: right; margin: 0 0 8px 12px; }
+.hero-mark .mark { width: 84px; height: 84px; }
+.detail-hero::after { content: ""; display: block; clear: both; }
+
+/* ===== HALL OF FAME & RIWAYAT ===== */
+.hall-link { margin-top: 20px; }
+.btn-ghost { background: transparent; color: var(--krem); border: 1px solid var(--coklat); }
+.hof-card { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.hof-card h2 { font-size: 1.3rem; margin-bottom: 8px; color: var(--emas); }
+.hof-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.hof-row span { color: var(--muted); }
+.chips-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
+.month-chip { font: inherit; color: var(--krem); background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.month-chip.on { border-color: var(--emas); background: var(--coklat-tua); }
+.hist-class { margin-bottom: 20px; }
+.hist-class h3 { font-family: var(--font-head); text-transform: uppercase; color: var(--emas); letter-spacing: .04em; margin-bottom: 8px; }
+.hist-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; }
+.hist-rank { font-family: var(--font-head); font-weight: 800; font-size: 1.4rem; color: var(--coklat); width: 28px; }
+.hist-row strong { flex: 1; }
+.hist-row small { color: var(--muted); }
+.hist-row em { font-style: normal; font-family: var(--font-head); font-weight: 700; font-size: 1.3rem; }
+
+/* hormati pengguna yang mematikan animasi */
+@media (prefers-reduced-motion: reduce) {
+  .intro * { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .mark .stroke { animation: none; stroke-dashoffset: 0; opacity: 1; }
+  .mark .petal { animation: none; transform: none; }
+  .is-first .mark { animation: none; }
+}

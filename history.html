@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hall of Fame · Pramuka MI Attaqwa 11</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style-web.css">
+</head>
+<body data-page="history">
+
+  <header class="navbar">
+    <a class="brand" href="index.html">
+      <img src="assets/logo-attaqwa.png" alt="Logo MI Attaqwa 11">
+      <span>ATTAQWA 11 SCOUT</span>
+    </a>
+    <a class="btn btn-small" href="admin/login.html">Admin</a>
+  </header>
+
+  <main class="container">
+    <a class="back" href="index.html">← Home</a>
+    <div class="page-head">
+      <h1>Hall of Fame</h1>
+      <p class="muted">Juara bulanan tiap kelas. Data bulan lama tetap tersimpan.</p>
+    </div>
+
+    <section id="hof"><p class="muted">Memuat…</p></section>
+
+    <section class="block" style="margin-top:34px">
+      <h2>Riwayat per bulan</h2>
+      <div id="months" class="chips-row"></div>
+      <div id="history"></div>
+    </section>
+  </main>
+
+  <footer class="footer">Pramuka MI Attaqwa 11</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="db.js"></script>
+  <script src="script.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>

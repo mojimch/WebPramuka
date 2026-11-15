@@ -85,13 +85,16 @@ async function renderKelas() {
   const list = rankTeams(k, rows);
   const n = list.length;
 
-  // HTML urut 1 → n, animasi muncul n → 1 lewat --delay
+    // HTML urut 1 → n, animasi muncul n → 1 lewat --delay
   box.innerHTML = list.map(t => {
+    const top = t.rank === 1 && t.total > 0;      // juara 1 hanya kalau sudah punya poin
     let delay = 0.2 + (n - t.rank) * 0.4;
-    if (t.rank === 1) delay += 0.6;
+    if (top) delay += 0.6;
+    const tier = t.total === 0 ? 4 : Math.min(t.rank, 4);
     return `
-      <a class="team-card ${t.rank === 1 ? "is-first" : ""}" href="detail.html?team=${t.id}" style="--delay:${delay}s">
+      <a class="team-card ${top ? "is-first" : ""}" data-rank="${tier}" href="detail.html?team=${t.id}" style="--delay:${delay}s">
         <span class="team-rank">${t.rank}</span>
+        ${identityMark(t.id)}
         <span class="team-info"><strong>${esc(t.name)}</strong><small>${genderLabel(t.gender)}</small></span>
         <span class="team-score">${nf.format(t.total)}<small>poin</small></span>
       </a>`;
@@ -181,7 +184,8 @@ async function renderDetail() {
   root.innerHTML = `
     <a class="back" href="kelas.html?k=${team.kelas}">← Kelas ${team.kelas}</a>
 
-    <section class="detail-hero">
+    <section class="detail-hero" data-rank="${me.total === 0 ? 4 : Math.min(me.rank, 4)}">
+      <div class="hero-mark" style="--delay:.3s">${identityMark(team.id)}</div>
       <div class="chips">
         <span class="chip">Kelas ${team.kelas}</span>
         <span class="chip">${genderLabel(team.gender)}</span>
