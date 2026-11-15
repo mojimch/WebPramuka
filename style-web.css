@@ -280,3 +280,75 @@ html.intro-lock { overflow: hidden; }
 .collage.few .ph { grid-column: auto; grid-row: auto; }
 @keyframes phIn { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ph { opacity: 1; transform: none; animation: none; } }
+
+html { scroll-padding-top: 76px; }
+
+/* ===== HERO: kolase jadi latar + gradasi ===== */
+.hero2 { position: relative; overflow: hidden; display: flex; align-items: center; min-height: clamp(600px, 90vh, 820px); }
+.hbg { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; }
+.hbg[hidden] { display: none; }
+.hbg-cell { overflow: hidden; }
+.hbg-img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0;
+  filter: sepia(.35) saturate(.75) contrast(1.05) brightness(.8);
+  animation: hbgIn 1.4s ease forwards, hbgDrift 26s ease-in-out infinite alternate;
+  animation-delay: calc(.15s + var(--i, 0) * .18s), 0s; }
+@keyframes hbgIn { to { opacity: 1; } }
+@keyframes hbgDrift { from { transform: scale(1.04); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
+
+.hero2-shade { position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--bg) 0%, rgba(31, 21, 12, .88) 30%, rgba(31, 21, 12, .45) 65%, rgba(31, 21, 12, .2) 100%),
+    linear-gradient(0deg, var(--bg) 0%, rgba(31, 21, 12, 0) 32%),
+    linear-gradient(180deg, rgba(31, 21, 12, .55) 0%, rgba(31, 21, 12, 0) 22%); }
+
+.hero2-inner { position: relative; z-index: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 96px 18px 72px; text-shadow: 0 2px 24px rgba(0, 0, 0, .4); }
+.hero2-inner h1 { font-size: clamp(3rem, 13vw, 6.2rem); font-weight: 800; margin-bottom: 18px; }
+.hero2-inner .hero-sub { max-width: 34ch; margin-bottom: 28px; }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.rise { opacity: 0; transform: translateY(16px); animation: rise .8s ease forwards; animation-delay: calc(.15s + var(--k, 0) * .12s); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+html.intro-lock .rise, html.intro-lock .hbg-img { animation-play-state: paused; }
+
+@media (max-width: 700px) {
+  .hero2 { align-items: flex-end; min-height: 660px; }
+  .hbg { grid-template-columns: repeat(2, 1fr); }
+  .hero2-shade { background: linear-gradient(180deg, rgba(31, 21, 12, .35) 0%, rgba(31, 21, 12, .72) 50%, var(--bg) 100%); }
+  .hero2-inner { padding: 60px 18px 48px; }
+}
+
+/* ===== MUNCUL SAAT SCROLL ===== */
+.reveal:not(.in) { opacity: 0; transform: translateY(18px); }
+.reveal.in { animation: revealIn .7s ease backwards; animation-delay: var(--rd, 0ms); }
+@keyframes revealIn { from { opacity: 0; transform: translateY(18px); } }
+
+/* ===== HEADER HALAMAN KELAS PAKAI FOTO ===== */
+.page-head.photo { position: relative; overflow: hidden; margin: 0 -18px 24px; padding: 56px 22px 22px; border-radius: var(--radius); }
+.page-head.photo::before { content: ""; position: absolute; inset: 0; background: var(--ph) center / cover; filter: sepia(.35) saturate(.75) brightness(.7); }
+.page-head.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(31, 21, 12, .1) 0%, var(--bg) 100%); }
+.page-head.photo > * { position: relative; z-index: 1; }
+
+/* ===== OPENING v2: kredit pembuat + foto latar ===== */
+.intro-full { --d-logo: 3.3s; --d-t1: 4.2s; --d-t2: 4.45s; --d-em: 5.1s; --t0: 2.3s; }
+.intro-photo { position: absolute; inset: -3%; background-size: cover; background-position: center; opacity: 0; filter: sepia(.35) saturate(.75) brightness(.6);
+  animation: introPhoto 3s ease var(--t0, 0s) forwards, introDrift 14s ease-out var(--t0, 0s) forwards; }
+.intro-photo::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(15, 12, 8, 0) 15%, #0F0C08 85%); }
+.intro-short .intro-photo { display: none; }
+@keyframes introPhoto { to { opacity: .55; } }
+@keyframes introDrift { from { transform: scale(1.12); } to { transform: scale(1.02); } }
+.intro-title, .intro-logo { text-shadow: 0 2px 20px rgba(0, 0, 0, .7); filter: drop-shadow(0 2px 12px rgba(0, 0, 0, .6)); }
+
+.intro-maker { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 24px; text-align: center; opacity: 0; pointer-events: none; animation: mkLife 2.2s ease .3s forwards; }
+.mk-label { font-size: .8rem; letter-spacing: .4em; text-transform: uppercase; color: var(--muted); }
+.mk-row { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.mk-logo { height: 68px; width: auto; max-width: 150px; object-fit: contain; }
+.mk-fallback { font-family: var(--font-head); font-weight: 800; font-size: 1.9rem; letter-spacing: .12em; text-transform: uppercase; color: var(--krem); }
+.mk-x { font-family: var(--font-head); font-size: 1.8rem; color: var(--coklat); }
+.mk-name { font-family: var(--font-head); font-size: 1.15rem; letter-spacing: .2em; text-transform: uppercase; color: var(--krem); }
+.mk-row:has(.mk-fallback) + .mk-name { display: none; }
+@keyframes mkLife { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { opacity: 1; transform: none; animation: none; }
+  .hbg-img { opacity: 1; animation: none; }
+}

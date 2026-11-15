@@ -1,22 +1,43 @@
-// Opening: lengkap di kunjungan pertama, singkat setelahnya, dilewati kalau sudah tampil di sesi ini
+// Opening: kunjungan pertama = kredit pembuat lalu opening Pramuka. Berikutnya = singkat.
 (function () {
+  // ===== PENGATURAN (ubah di sini) =====
+  const MAKER_LABEL = "Dibuat oleh";
+  const MAKER_NAME = "mojimch";
+  const MAKER_LOGO = "assets/logo-maker.png";
+  const CLAUDE_LOGO = "assets/logo-claude.png";
+  const BACKDROP = "assets/1.jpg"; // foto latar opening
+  // =====================================
+
   let first = true;
   try {
     if (sessionStorage.getItem("a11_intro")) return;
     sessionStorage.setItem("a11_intro", "1");
     first = !localStorage.getItem("a11_seen");
     localStorage.setItem("a11_seen", "1");
-  } catch (e) { first = false; } // storage diblokir: tampilkan versi singkat
+  } catch (e) { first = false; }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const full = first && !reduce;
+
+  const maker = full ? `
+    <div class="intro-maker" aria-hidden="true">
+      <p class="mk-label">${MAKER_LABEL}</p>
+      <div class="mk-row">
+        <img class="mk-logo" src="${MAKER_LOGO}" alt="" data-name="${MAKER_NAME}">
+        <span class="mk-x">×</span>
+        <img class="mk-logo" src="${CLAUDE_LOGO}" alt="" data-name="Claude">
+      </div>
+      <p class="mk-name">${MAKER_NAME} &amp; Claude</p>
+    </div>` : "";
 
   const el = document.createElement("div");
   el.id = "intro";
   el.className = "intro " + (full ? "intro-full" : "intro-short");
   el.innerHTML = `
+    <div class="intro-photo"></div>
     <canvas></canvas>
     <div class="intro-light"></div>
+    ${maker}
     <div class="intro-center">
       <img class="intro-logo" src="assets/logo-attaqwa.png" alt="">
       <div class="intro-title" aria-hidden="true"><span>PRAMUKA</span><span>MI ATTAQWA 11</span></div>
@@ -31,7 +52,18 @@
   document.body.appendChild(el);
   document.documentElement.classList.add("intro-lock");
 
-  // Partikel halus (dimatikan kalau pengguna minta animasi dikurangi)
+  if (full) {
+    el.querySelector(".intro-photo").style.backgroundImage = `url("${BACKDROP}")`;
+    // kalau file logo belum ada, ganti dengan tulisan nama
+    el.querySelectorAll(".mk-logo").forEach(img => img.addEventListener("error", () => {
+      const s = document.createElement("span");
+      s.className = "mk-fallback";
+      s.textContent = img.dataset.name;
+      img.replaceWith(s);
+    }));
+  }
+
+  // Partikel halus
   let raf = 0;
   if (!reduce) {
     const cv = el.querySelector("canvas"), ctx = cv.getContext("2d");
@@ -45,7 +77,7 @@
       vx: (Math.random() - 0.5) * 0.12 * dpr,
       vy: -(Math.random() * 0.25 + 0.05) * dpr,
       a: Math.random() * 0.45 + 0.15,
-      gold: Math.random() < 0.25
+      warm: Math.random() < 0.25
     }));
     const tick = () => {
       ctx.clearRect(0, 0, W, H);
@@ -53,7 +85,7 @@
         d.x += d.vx; d.y += d.vy;
         if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; }
         ctx.beginPath();
-        ctx.fillStyle = d.gold ? `rgba(242,182,50,${d.a})` : `rgba(234,223,200,${d.a})`;
+        ctx.fillStyle = d.warm ? `rgba(176,132,84,${d.a})` : `rgba(224,218,200,${d.a})`;
         ctx.arc(d.x, d.y, d.r, 0, 6.283);
         ctx.fill();
       }
@@ -67,9 +99,9 @@
     if (closed) return;
     closed = true;
     el.classList.add("out");
-    document.documentElement.classList.remove("intro-lock");
+    document.documentElement.classList.remove("intro-lock"); // animasi Home mulai jalan
     setTimeout(() => { cancelAnimationFrame(raf); el.remove(); }, 800);
   }
   el.querySelector(".intro-skip").addEventListener("click", close);
-  setTimeout(close, full ? 4800 : 1400);
+  setTimeout(close, full ? 7200 : 1400);
 })();

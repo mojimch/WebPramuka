@@ -65,9 +65,16 @@ async function renderKelas() {
 
   document.title = `Kelas ${k} · Pramuka MI Attaqwa 11`;
   document.getElementById("kelas-title").textContent = `Kelas ${k}`;
+   if (typeof FOTO !== "undefined" && FOTO.length) {
+    const f = FOTO[[2, 5, 0][k - 4] % FOTO.length];
+    const head = document.querySelector(".page-head");
+    head.classList.add("photo");
+    head.style.setProperty("--ph", `url("${f.src}")`);
+  }
   const monthEl = document.getElementById("kelas-month");
   const box = document.getElementById("leaderboard");
   monthEl.textContent = "Memuat…";
+   
 
   let rows;
   try { rows = await loadMonthly(k); }
