@@ -93,7 +93,7 @@ async function renderKelas() {
     const tier = t.total === 0 ? 4 : Math.min(t.rank, 4);
     return `
       <a class="team-card ${top ? "is-first" : ""}" data-rank="${tier}" href="detail.html?team=${t.id}" style="--delay:${delay}s">
-        <span class="team-rank">${t.rank}</span>
+        <span class="team-rank">${t.total === 0 ? "–" : t.rank}</span>
         ${identityMark(t.id)}
         <span class="team-info"><strong>${esc(t.name)}</strong><small>${genderLabel(t.gender)}</small></span>
         <span class="team-score">${nf.format(t.total)}<small>poin</small></span>
