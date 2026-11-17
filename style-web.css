@@ -355,3 +355,42 @@ html.intro-lock .rise, html.intro-lock .hbg-img { animation-play-state: paused; 
 
 .hbg-cell { position: relative; }
 .hbg-cell::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px 12px rgba(31, 21, 12, .6); }
+
+/* ===== LEADERBOARD: spotlight juara 1 + bar skor ===== */
+.team-card { position: relative; }
+.team-card.is-first {
+  padding: 26px 18px 22px; border-color: var(--krem);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(224, 218, 200, .16), rgba(224, 218, 200, 0) 60%), var(--coklat-tua);
+  box-shadow: 0 20px 44px -22px rgba(0, 0, 0, .7);
+}
+.team-card.is-first .team-rank { font-size: 3.2rem; color: var(--krem); }
+.team-card.is-first .team-info strong { font-size: 1.3rem; }
+.team-card.is-first .team-score { font-size: 2.2rem; color: var(--krem); }
+.crown-tag { position: absolute; top: -11px; left: 16px; background: var(--krem); color: #1F150C; font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 3px 12px; border-radius: 999px; }
+.team-card[data-rank="2"] { border-left: 3px solid var(--coklat); }
+.team-card[data-rank="3"] { border-left: 3px solid var(--line); }
+
+.bar { display: block; height: 3px; background: var(--line); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: var(--w); background: var(--coklat); transform: scaleX(0); transform-origin: left;
+  animation: barIn 1s ease forwards; animation-delay: calc(var(--delay, 0s) + .35s); }
+.is-first .bar i { background: var(--krem); }
+@keyframes barIn { to { transform: scaleX(1); } }
+
+/* ===== DETAIL REGU: header berfoto, avatar pengurus, chip anggota ===== */
+.detail-hero.photo { position: relative; overflow: hidden; margin: 0 -18px 22px; padding: 64px 22px 24px; border-radius: var(--radius); min-height: 220px; }
+.detail-hero.photo::before, .page-head.photo::before { content: ""; position: absolute; inset: 0; background: var(--ph) var(--pos, 50% 50%) / cover; filter: sepia(.35) saturate(.75) brightness(.7); }
+.detail-hero.photo::after { content: ""; display: block; position: absolute; inset: 0; clear: none; background: linear-gradient(180deg, rgba(31, 21, 12, .1) 0%, var(--bg) 100%); }
+.detail-hero.photo > * { position: relative; z-index: 1; }
+.detail-hero.photo h1, .detail-hero.photo .chips { text-shadow: 0 2px 20px rgba(0, 0, 0, .5); }
+.detail-hero.photo .hero-mark { position: absolute; right: 20px; top: 20px; float: none; margin: 0; }
+.detail-hero.photo .hero-mark .mark { width: 104px; height: 104px; }
+
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--krem); color: #1F150C; font-family: var(--font-head); font-weight: 800; font-size: 1.1rem; margin-bottom: 8px; }
+
+.members li { opacity: 0; transform: translateY(8px); animation: chipIn .5s ease forwards; animation-delay: calc(.4s + var(--i, 0) * 35ms); }
+@keyframes chipIn { to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i { transform: none; animation: none; }
+  .members li { opacity: 1; transform: none; animation: none; }
+}

@@ -24,6 +24,35 @@ function monthRange() {
   return { from: `${y}-${pad(m)}-01`, to: `${ny}-${pad(nm)}-01` };
 }
 
+// Angka naik pelan dari 0 (langsung final kalau pengguna minta animasi dikurangi)
+function countUp(el, to, ms, delayMs) {
+  if (!el) return;
+  if (to === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = nf.format(to);
+    return;
+  }
+  el.textContent = "0";
+  setTimeout(() => {
+    const t0 = performance.now();
+    const step = now => {
+      const p = Math.min((now - t0) / ms, 1);
+      el.textContent = nf.format(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, delayMs);
+}
+
+// Foto header detail regu: sesuai jenis regu. Angka = urutan di FOTO (0 = 1.jpg, 5 = 6.jpg)
+const FOTO_PUTRA = [5, 2, 0];
+const FOTO_PUTRI = [4, 3, 1];
+function teamPhoto(team) {
+  if (typeof FOTO === "undefined" || !FOTO.length) return null;
+  const same = TEAMS.filter(t => t.gender === team.gender);
+  const pool = team.gender === "putra" ? FOTO_PUTRA : FOTO_PUTRI;
+  return FOTO[pool[same.findIndex(t => t.id === team.id) % pool.length] % FOTO.length];
+}
+
 // ===== DATA DARI DATABASE =====
 // Ranking & total dihitung oleh view di database, bukan disimpan manual.
 async function loadMonthly(kelas) {
@@ -37,7 +66,7 @@ async function loadMonthly(kelas) {
 // Gabungkan master regu + skor bulanan. Regu tanpa skor = 0 poin.
 function rankTeams(kelas, rows) {
   const by = {};
-  (rows || []).forEach(r => by[r.team_id] = r);
+  (rows || []).forEach(r => { by[r.team_id] = r; });
   const list = TEAMS.filter(t => t.kelas === kelas)
     .map(t => ({ ...t, total: by[t.id]?.total_pts ?? 0, meetings: by[t.id]?.meetings ?? 0 }))
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
@@ -65,16 +94,19 @@ async function renderKelas() {
 
   document.title = `Kelas ${k} · Pramuka MI Attaqwa 11`;
   document.getElementById("kelas-title").textContent = `Kelas ${k}`;
-   if (typeof FOTO !== "undefined" && FOTO.length) {
+
+  // header berfoto
+  if (typeof FOTO !== "undefined" && FOTO.length) {
     const f = FOTO[[2, 5, 0][k - 4] % FOTO.length];
     const head = document.querySelector(".page-head");
     head.classList.add("photo");
     head.style.setProperty("--ph", `url("${f.src}")`);
+    head.style.setProperty("--pos", f.pos || "50% 50%");
   }
+
   const monthEl = document.getElementById("kelas-month");
   const box = document.getElementById("leaderboard");
   monthEl.textContent = "Memuat…";
-   
 
   let rows;
   try { rows = await loadMonthly(k); }
@@ -91,21 +123,31 @@ async function renderKelas() {
 
   const list = rankTeams(k, rows);
   const n = list.length;
+  const max = Math.max(1, ...list.map(t => t.total));
 
-    // HTML urut 1 → n, animasi muncul n → 1 lewat --delay
+  // HTML urut 1 → n, animasi muncul n → 1 lewat --delay
   box.innerHTML = list.map(t => {
-    const top = t.rank === 1 && t.total > 0;      // juara 1 hanya kalau sudah punya poin
+    const top = t.rank === 1 && t.total > 0;
     let delay = 0.2 + (n - t.rank) * 0.4;
     if (top) delay += 0.6;
     const tier = t.total === 0 ? 4 : Math.min(t.rank, 4);
+    const pct = Math.round((t.total / max) * 100);
     return `
       <a class="team-card ${top ? "is-first" : ""}" data-rank="${tier}" href="detail.html?team=${t.id}" style="--delay:${delay}s">
+        ${top ? `<span class="crown-tag">Juara 1</span>` : ""}
         <span class="team-rank">${t.total === 0 ? "–" : t.rank}</span>
         ${identityMark(t.id)}
-        <span class="team-info"><strong>${esc(t.name)}</strong><small>${genderLabel(t.gender)}</small></span>
-        <span class="team-score">${nf.format(t.total)}<small>poin</small></span>
+        <span class="team-info"><strong>${esc(t.name)}</strong><small>${genderLabel(t.gender)}</small><span class="bar"><i style="--w:${pct}%"></i></span></span>
+        <span class="team-score"><span class="num" data-to="${t.total}">${nf.format(t.total)}</span><small>poin</small></span>
       </a>`;
   }).join("");
+
+  // poin naik dari 0 tepat saat kartunya muncul
+  box.querySelectorAll(".team-card").forEach(card => {
+    const num = card.querySelector(".num");
+    const d = parseFloat(card.style.getPropertyValue("--delay")) || 0;
+    countUp(num, Number(num.dataset.to), card.classList.contains("is-first") ? 1500 : 900, (d + 0.25) * 1000);
+  });
 
   renderWeekly(k).catch(console.error);
 }
@@ -169,6 +211,10 @@ async function renderDetail() {
   }
 
   const me = rankTeams(team.kelas, monthly).find(t => t.id === team.id);
+  const photo = teamPhoto(team);
+  const heroAttrs = photo
+    ? `class="detail-hero photo" style="--ph:url('${photo.src}');--pos:${photo.pos || "50% 50%"}"`
+    : `class="detail-hero"`;
 
   const historyHtml = hist.length
     ? hist.map(h => `
@@ -191,7 +237,7 @@ async function renderDetail() {
   root.innerHTML = `
     <a class="back" href="kelas.html?k=${team.kelas}">← Kelas ${team.kelas}</a>
 
-    <section class="detail-hero" data-rank="${me.total === 0 ? 4 : Math.min(me.rank, 4)}">
+    <section ${heroAttrs} data-rank="${me.total === 0 ? 4 : Math.min(me.rank, 4)}">
       <div class="hero-mark" style="--delay:.3s">${identityMark(team.id)}</div>
       <div class="chips">
         <span class="chip">Kelas ${team.kelas}</span>
@@ -201,28 +247,30 @@ async function renderDetail() {
     </section>
 
     <section class="stats">
-      <div class="stat"><small>Peringkat</small><strong>#${me.rank}</strong></div>
-      <div class="stat"><small>Total poin</small><strong>${nf.format(me.total)}</strong></div>
-      <div class="stat"><small>Pertemuan</small><strong>${me.meetings}</strong></div>
+      <div class="stat"><small>Peringkat</small><strong>${me.total === 0 ? "–" : "#" + me.rank}</strong></div>
+      <div class="stat"><small>Total poin</small><strong class="num" data-to="${me.total}">${nf.format(me.total)}</strong></div>
+      <div class="stat"><small>Pertemuan</small><strong class="num" data-to="${me.meetings}">${me.meetings}</strong></div>
     </section>
 
     <section class="block">
       <h2>Pengurus</h2>
       <div class="pengurus">
-        <div><small>Pinru</small><strong>${esc(team.pinru)}</strong></div>
-        <div><small>Wapinru</small><strong>${esc(team.wapinru)}</strong></div>
+        <div><span class="avatar">${esc(team.pinru[0])}</span><small>Pinru</small><strong>${esc(team.pinru)}</strong></div>
+        <div><span class="avatar">${esc(team.wapinru[0])}</span><small>Wapinru</small><strong>${esc(team.wapinru)}</strong></div>
       </div>
     </section>
 
     <section class="block">
       <h2>Anggota <span class="count">${team.members.length}</span></h2>
-      <ul class="members">${team.members.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
+      <ul class="members">${team.members.map((m, i) => `<li style="--i:${i}">${esc(m)}</li>`).join("")}</ul>
     </section>
 
     <section class="block">
       <h2>Riwayat pertemuan · ${monthLabel()}</h2>
       ${historyHtml}
     </section>`;
+
+  root.querySelectorAll(".num").forEach(el => countUp(el, Number(el.dataset.to), 1100, 350));
 }
 
 // ===== JALANKAN HALAMAN YANG SESUAI =====
