@@ -352,3 +352,6 @@ html.intro-lock .rise, html.intro-lock .hbg-img { animation-play-state: paused; 
   .rise { opacity: 1; transform: none; animation: none; }
   .hbg-img { opacity: 1; animation: none; }
 }
+
+.hbg-cell { position: relative; }
+.hbg-cell::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px 12px rgba(31, 21, 12, .6); }
