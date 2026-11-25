@@ -8,13 +8,14 @@
   const BACKDROP = "assets/1.jpg"; // foto latar opening
   // =====================================
 
+    const force = new URLSearchParams(location.search).has("intro"); // index.html?intro = selalu tampil lengkap
   let first = true;
   try {
-    if (sessionStorage.getItem("a11_intro")) return;
+    if (!force && sessionStorage.getItem("a11_intro")) return;
     sessionStorage.setItem("a11_intro", "1");
-    first = !localStorage.getItem("a11_seen");
+    first = force || !localStorage.getItem("a11_seen");
     localStorage.setItem("a11_seen", "1");
-  } catch (e) { first = false; }
+  } catch (e) { first = force; }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const full = first && !reduce;
